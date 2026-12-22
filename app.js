@@ -1,3 +1,6 @@
+const API_BASE_URL = "http://127.0.0.1:8000";
+const TEE_SIZES = ["S", "M", "L", "XL"];
+
 const STORAGE_KEYS = {
   theme: "nerallspot_theme",
   lang: "nerallspot_lang",
@@ -22,6 +25,7 @@ const I18N = {
     emptyState: "No pieces match the selected filter right now.",
     resetFilters: "Reset filters",
     addToBag: "Add to Bag",
+    sizeLabel: "Size",
     remove: "Remove",
     clearBag: "Clear bag",
     loading: "Loading drops...",
@@ -66,6 +70,7 @@ const I18N = {
     emptyState: "Aucune pièce ne correspond au filtre sélectionné.",
     resetFilters: "Réinitialiser",
     addToBag: "Ajouter",
+    sizeLabel: "Taille",
     remove: "Retirer",
     clearBag: "Vider le panier",
     loading: "Chargement...",
@@ -96,6 +101,8 @@ const I18N = {
 };
 
 const createArtworkDataUri = (title, subtitle, accent = "#a3532c") => {
+  const safeTitle = String(title || "NerallSPOT").replace(/[<>&"]/g, "");
+  const safeSub = String(subtitle || "").replace(/[<>&"]/g, "");
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" width="640" height="800">
       <defs>
@@ -109,69 +116,46 @@ const createArtworkDataUri = (title, subtitle, accent = "#a3532c") => {
       <circle cx="320" cy="340" r="165" fill="none" stroke="#e3e4d7" stroke-opacity="0.22" stroke-width="1.2"/>
       <circle cx="320" cy="340" r="118" fill="none" stroke="${accent}" stroke-opacity="0.6" stroke-width="1.2"/>
       <line x1="120" y1="620" x2="520" y2="620" stroke="#e3e4d7" stroke-opacity="0.18" stroke-width="1"/>
-      <text x="320" y="668" text-anchor="middle" fill="#e3e4d7" font-family="Georgia, serif" font-size="24">${title}</text>
-      <text x="320" y="704" text-anchor="middle" fill="#a8a99e" font-family="sans-serif" font-size="13" letter-spacing="3">${subtitle.toUpperCase()}</text>
+      <text x="320" y="668" text-anchor="middle" fill="#e3e4d7" font-family="Georgia, serif" font-size="24">${safeTitle}</text>
+      <text x="320" y="704" text-anchor="middle" fill="#a8a99e" font-family="sans-serif" font-size="13" letter-spacing="3">${safeSub.toUpperCase()}</text>
     </svg>
   `.trim();
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 };
 
-const MOCK_PRODUCTS = [
-  {
-    id: "ns-wounded-bloom-tee",
-    title: "Wounded Bloom 8 oz Heavyweight Boxy Tee",
-    category: "tees",
-    priceMad: 340,
-    badge: { en: "Signature Drop", fr: "Pièce phare" },
-    description: {
-      en: "270 gsm · 100% Combed Cotton · Boxy Fit",
-      fr: "270 g/m² · 100% coton peigné · Coupe boxy",
-    },
-    image: createArtworkDataUri("Wounded Bloom", "8 oz Boxy Tee", "#a3532c"),
-  },
-  {
-    id: "ns-love-through-thorns-print",
-    title: "Love Through Thorns Wall Art",
-    category: "wall-art",
-    priceMad: 420,
-    badge: { en: "Archival Print", fr: "Tirage d'art" },
-    description: {
-      en: "A2 · 300 gsm Matte Rag · Ready to frame",
-      fr: "A2 · Papier mat 300 g/m² · Prêt à encadrer",
-    },
-    image: createArtworkDataUri("Love Through Thorns", "A2 Fine Art Print", "#8c4321"),
-  },
-  {
-    id: "ns-obsidian-horizon-tee",
-    title: "Obsidian Horizon Boxy Tee",
-    category: "tees",
-    priceMad: 320,
-    badge: { en: "Core Edition", fr: "Édition Core" },
-    description: {
-      en: "270 gsm · Dropped Shoulder · Pre-shrunk",
-      fr: "270 g/m² · Épaules tombantes · Prérétréci",
-    },
-    image: createArtworkDataUri("Obsidian Horizon", "Heavyweight Tee", "#5c2910"),
-  },
-  {
-    id: "ns-ash-and-earth-print",
-    title: "Ash & Earth Diptych Print",
-    category: "wall-art",
-    priceMad: 560,
-    badge: { en: "Limited Run", fr: "Série limitée" },
-    description: {
-      en: "Set of 2 · A3 · Pigment Ink",
-      fr: "Lot de 2 · A3 · Encre pigmentaire",
-    },
-    image: createArtworkDataUri("Ash & Earth", "A3 Diptych Print", "#a3532c"),
-  },
-];
+const api = {
+  async listProducts() {
+    const res = await fetch(`${API_BASE_URL}/api/products`);
+    if (!res.ok) throw new Error("Failed to load products from backend.");
+    const rows = await res.json();
 
-// Replace with fetch("http://127.0.0.1:8000/api/products") when connecting backend
-const mockApi = {
-  async list() {
-    await new Promise((resolve) => window.setTimeout(resolve, 180));
-    return MOCK_PRODUCTS.map((item) => ({ ...item }));
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      category: row.category,
+      priceMad: Number(row.price_mad) || 0,
+      stockQty: Number(row.stock_qty) || 0,
+      badge: row.stock_qty > 0 ? null : { en: "Sold out", fr: "Épuisé" },
+      description: {
+        en: row.description,
+        fr: row.description,
+      },
+      image: row.image_url || createArtworkDataUri(row.title, row.category),
+      imageBack: row.image_back_url || "",
+    }));
+  },
+
+  async createOrder(payload) {
+    const res = await fetch(`${API_BASE_URL}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || "Could not submit order request.");
+    }
+    return data;
   },
 };
 
@@ -200,6 +184,8 @@ const formatMad = (amount) => {
     return `${Math.round(amount)} MAD`;
   }
 };
+
+const makeCartKey = (productId, size) => (size ? `${productId}__${size}` : productId);
 
 const loadStorage = (key, fallback) => {
   try {
@@ -256,8 +242,10 @@ let redrawStarfield = () => {};
 const applyTheme = () => {
   document.documentElement.dataset.theme = state.theme;
   const isDark = state.theme === "dark";
-  dom.themeToggle.textContent = isDark ? t().themeToLight : t().themeToDark;
-  dom.themeToggle.setAttribute("aria-pressed", String(isDark));
+  if (dom.themeToggle) {
+    dom.themeToggle.textContent = isDark ? t().themeToLight : t().themeToDark;
+    dom.themeToggle.setAttribute("aria-pressed", String(isDark));
+  }
   redrawStarfield();
 };
 
@@ -270,11 +258,13 @@ const applyLanguage = () => {
       el.textContent = dict[key];
     }
   });
-  dom.langToggle.textContent = dict.langSwitchLabel;
-  dom.langToggle.setAttribute(
-    "aria-label",
-    state.lang === "en" ? "Passer en français" : "Switch to English"
-  );
+  if (dom.langToggle) {
+    dom.langToggle.textContent = dict.langSwitchLabel;
+    dom.langToggle.setAttribute(
+      "aria-label",
+      state.lang === "en" ? "Passer en français" : "Switch to English"
+    );
+  }
   applyTheme();
   renderProducts();
   renderCart();
@@ -331,8 +321,9 @@ const renderProducts = () => {
     .map(
       (p) => `
       <article class="product-card">
-        <div class="product-media">
-          <img src="${p.image}" alt="${p.title}" loading="lazy" />
+        <div class="product-media ${p.imageBack ? "has-back" : ""}">
+          <img class="img-front" src="${p.image}" alt="${p.title}" loading="lazy" />
+          ${p.imageBack ? `<img class="img-back" src="${p.imageBack}" alt="${p.title} back" loading="lazy" />` : ""}
           ${p.badge ? `<span class="product-badge">${p.badge[state.lang] || p.badge.en}</span>` : ""}
         </div>
         <div class="product-body">
@@ -341,7 +332,16 @@ const renderProducts = () => {
           <p class="product-description">${p.description[state.lang] || p.description.en}</p>
           <div class="product-footer">
             <span class="product-price">${formatMad(p.priceMad)}</span>
-            <button type="button" class="product-add-btn" data-action="add-to-cart" data-product-id="${p.id}">${dict.addToBag}</button>
+            <div class="product-actions">
+              ${
+                p.category === "tees"
+                  ? `<select class="size-select" aria-label="${dict.sizeLabel}">
+                      ${TEE_SIZES.map((s) => `<option value="${s}" ${s === "L" ? "selected" : ""}>${s}</option>`).join("")}
+                    </select>`
+                  : ""
+              }
+              <button type="button" class="product-add-btn" data-action="add-to-cart" data-product-id="${p.id}">${dict.addToBag}</button>
+            </div>
           </div>
         </div>
       </article>
@@ -367,14 +367,15 @@ const renderCart = () => {
         <img class="cart-item-thumb" src="${item.image}" alt="${item.title}" />
         <div>
           <p class="cart-item-title">${item.title}</p>
+          ${item.size ? `<p class="cart-item-meta">${dict.sizeLabel}: ${item.size}</p>` : ""}
           <p class="cart-item-price">${formatMad(item.priceMad * item.quantity)}</p>
           <div class="cart-item-qty">
-            <button type="button" class="qty-btn" data-action="decrement" data-product-id="${item.id}" aria-label="Decrease quantity">−</button>
+            <button type="button" class="qty-btn" data-action="decrement" data-cart-key="${item.cartKey}" aria-label="Decrease quantity">−</button>
             <span>${item.quantity}</span>
-            <button type="button" class="qty-btn" data-action="increment" data-product-id="${item.id}" aria-label="Increase quantity">+</button>
+            <button type="button" class="qty-btn" data-action="increment" data-cart-key="${item.cartKey}" aria-label="Increase quantity">+</button>
           </div>
         </div>
-        <button type="button" class="cart-item-remove" data-action="remove" data-product-id="${item.id}">${dict.remove}</button>
+        <button type="button" class="cart-item-remove" data-action="remove" data-cart-key="${item.cartKey}">${dict.remove}</button>
       </li>
     `
     )
@@ -391,16 +392,20 @@ const setDrawerOpen = (open) => {
 
 const saveCart = () => saveStorage(STORAGE_KEYS.cart, JSON.stringify(state.cart));
 
-const addToCart = (productId) => {
+const addToCart = (productId, size = "") => {
   const product = state.products.find((p) => p.id === productId);
   if (!product) return;
-  const existing = state.cart.find((item) => item.id === productId);
+  const cartKey = makeCartKey(productId, size);
+  const existing = state.cart.find((item) => item.cartKey === cartKey);
+
   if (existing) {
     existing.quantity += 1;
   } else {
     state.cart.push({
+      cartKey,
       id: product.id,
       title: product.title,
+      size,
       priceMad: product.priceMad,
       quantity: 1,
       image: product.image,
@@ -519,17 +524,21 @@ const bindEvents = () => {
     { passive: true }
   );
 
-  dom.themeToggle.addEventListener("click", () => {
-    state.theme = state.theme === "dark" ? "light" : "dark";
-    saveStorage(STORAGE_KEYS.theme, state.theme);
-    applyTheme();
-  });
+  if (dom.themeToggle) {
+    dom.themeToggle.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveStorage(STORAGE_KEYS.theme, state.theme);
+      applyTheme();
+    });
+  }
 
-  dom.langToggle.addEventListener("click", () => {
-    state.lang = state.lang === "en" ? "fr" : "en";
-    saveStorage(STORAGE_KEYS.lang, state.lang);
-    applyLanguage();
-  });
+  if (dom.langToggle) {
+    dom.langToggle.addEventListener("click", () => {
+      state.lang = state.lang === "en" ? "fr" : "en";
+      saveStorage(STORAGE_KEYS.lang, state.lang);
+      applyLanguage();
+    });
+  }
 
   dom.filterButtons.forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -552,7 +561,11 @@ const bindEvents = () => {
 
   dom.productGrid.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action='add-to-cart']");
-    if (btn) addToCart(btn.dataset.productId);
+    if (!btn) return;
+    const card = btn.closest(".product-card");
+    const sizeSelect = card ? card.querySelector(".size-select") : null;
+    const selectedSize = sizeSelect ? sizeSelect.value : "";
+    addToCart(btn.dataset.productId, selectedSize);
   });
 
   dom.cartToggle.addEventListener("click", () => setDrawerOpen(!state.isCartOpen));
@@ -565,8 +578,8 @@ const bindEvents = () => {
   dom.cartItems.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
-    const { action, productId } = btn.dataset;
-    const item = state.cart.find((entry) => entry.id === productId);
+    const { action, cartKey } = btn.dataset;
+    const item = state.cart.find((entry) => entry.cartKey === cartKey);
     if (!item) return;
 
     if (action === "increment") item.quantity += 1;
@@ -584,12 +597,13 @@ const bindEvents = () => {
     renderCart();
   });
 
-  dom.checkoutForm.addEventListener("submit", (e) => {
+  dom.checkoutForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const dict = t();
     const name = dom.customerName.value.trim();
     const city = dom.customerCity.value.trim();
     const contact = dom.customerContact.value.trim();
+    const userNote = dom.deliveryNote.value.trim();
     const digits = contact.replace(/[\s\-().]/g, "");
     const okContact =
       /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact) ||
@@ -605,13 +619,38 @@ const bindEvents = () => {
     }
     if (name.length < 2 || city.length < 2 || !okContact) return;
 
-    const total = state.cart.reduce((sum, item) => sum + item.priceMad * item.quantity, 0);
-    const orderRef = `NS-${String(Date.now()).slice(-6)}`;
-    dom.checkoutStatus.textContent = dict.orderSuccess(orderRef, name, city, formatMad(total), contact);
-    dom.checkoutForm.reset();
-    state.cart = [];
-    saveCart();
-    renderCart();
+    const sizesSummary = state.cart
+      .filter((item) => item.size)
+      .map((item) => `${item.title} [${item.size}] x${item.quantity}`)
+      .join(" | ");
+    const combinedNote = [sizesSummary, userNote].filter(Boolean).join(" — ");
+
+    try {
+      const result = await api.createOrder({
+        customer_name: name,
+        city,
+        contact,
+        note: combinedNote,
+        items: state.cart.map((item) => ({
+          product_id: item.id,
+          qty: item.quantity,
+        })),
+      });
+
+      dom.checkoutStatus.textContent = dict.orderSuccess(
+        result.order_id,
+        name,
+        city,
+        formatMad(result.total_mad),
+        contact
+      );
+      dom.checkoutForm.reset();
+      state.cart = [];
+      saveCart();
+      renderCart();
+    } catch (err) {
+      dom.checkoutStatus.textContent = err instanceof Error ? err.message : "Order failed.";
+    }
   });
 };
 
@@ -623,7 +662,15 @@ const init = async () => {
   state.lang = loadStorage(STORAGE_KEYS.lang, "en") === "fr" ? "fr" : "en";
   try {
     const saved = JSON.parse(loadStorage(STORAGE_KEYS.cart, "[]"));
-    state.cart = Array.isArray(saved) ? saved.filter((i) => i && i.id && Number(i.quantity) > 0) : [];
+    state.cart = Array.isArray(saved)
+      ? saved
+          .filter((i) => i && i.id && Number(i.quantity) > 0)
+          .map((i) => ({
+            ...i,
+            size: i.size || "",
+            cartKey: i.cartKey || makeCartKey(i.id, i.size || ""),
+          }))
+      : [];
   } catch {
     state.cart = [];
   }
@@ -633,7 +680,7 @@ const init = async () => {
   applyLanguage();
 
   try {
-    state.products = await mockApi.list();
+    state.products = await api.listProducts();
     state.status = "ready";
   } catch (err) {
     state.status = "error";

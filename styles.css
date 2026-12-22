@@ -735,3 +735,53 @@ canvas#starfield-3d {
     transition-duration: 0.01ms !important;
   }
 }
+.product-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-select {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-pill);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.size-select:hover,
+.size-select:focus-visible {
+  border-color: var(--accent);
+}
+
+.cart-item-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.product-media img {
+  position: relative;
+  transition: opacity 0.35s ease;
+}
+
+.product-media .img-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.product-card:hover .product-media.has-back .img-back {
+  opacity: 1;
+}
+
+.product-card:hover .product-media.has-back .img-front {
+  opacity: 0;
+}

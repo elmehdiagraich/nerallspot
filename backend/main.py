@@ -149,7 +149,7 @@ def list_products(
         params.append(category)
 
     sql = f"""
-        SELECT id, slug, title, category, description, price_mad, stock_qty, created_at
+        SELECT id, slug, title, category, description, price_mad, stock_qty, image_url, image_back_url, created_at
         FROM products
         {where_clause}
         ORDER BY {order_clause}
@@ -163,7 +163,6 @@ def list_products(
 
 @app.post("/api/orders", status_code=status.HTTP_201_CREATED)
 def create_order(payload: OrderCreateRequest) -> dict:
-    # Aggregate duplicate product_ids so pricing and validation stay deterministic.
     requested_qty: dict[str, int] = {}
     for item in payload.items:
         requested_qty[item.product_id] = requested_qty.get(item.product_id, 0) + item.qty
