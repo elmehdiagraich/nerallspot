@@ -334,6 +334,7 @@ canvas#starfield-3d {
   border-radius: 12px;
   overflow: hidden;
   background: var(--bg-surface);
+  cursor: pointer;
 }
 
 .product-card:hover .product-media {
@@ -342,10 +343,29 @@ canvas#starfield-3d {
 }
 
 .product-media img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity 0.35s ease;
+}
+
+.product-media .img-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.product-card:hover .product-media.has-back .img-back {
+  opacity: 1;
+}
+
+.product-card:hover .product-media.has-back .img-front {
+  opacity: 0;
 }
 
 .product-badge {
@@ -387,6 +407,11 @@ canvas#starfield-3d {
   font-weight: 600;
   line-height: 1.3;
   color: var(--bone);
+  cursor: pointer;
+}
+
+.product-title:hover {
+  color: var(--accent);
 }
 
 .product-description {
@@ -408,6 +433,29 @@ canvas#starfield-3d {
   font-size: 0.96rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.product-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-select {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-pill);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.size-select:hover,
+.size-select:focus-visible {
+  border-color: var(--accent);
 }
 
 .product-add-btn {
@@ -438,6 +486,145 @@ canvas#starfield-3d {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+}
+
+/* Product Details Modal */
+.product-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 880px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+  padding: 28px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.modal-media {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-media img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  display: block;
+}
+
+.modal-view-toggle {
+  display: flex;
+  gap: 10px;
+}
+
+.modal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.modal-title {
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--bone);
+}
+
+.modal-price {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-stock {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9bc09b;
+}
+
+.modal-stock.is-out {
+  color: #e07a5f;
+}
+
+.modal-description {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.modal-size-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.modal-size-wrap label {
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.modal-size-select {
+  padding: 8px 16px;
+  font-size: 0.82rem;
+}
+
+.modal-add-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.modal-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modal-cod-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 4px;
 }
 
 /* Footer */
@@ -509,7 +696,7 @@ canvas#starfield-3d {
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-pill);
-  background: transparent;
+  background: var(--btn-bg);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -555,6 +742,12 @@ canvas#starfield-3d {
 .cart-item-title {
   font-size: 0.86rem;
   font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.cart-item-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
   margin-bottom: 2px;
 }
 
@@ -724,6 +917,15 @@ canvas#starfield-3d {
   .nerall-footer {
     padding: 32px 20px;
   }
+
+  .modal-panel {
+    padding: 20px;
+  }
+
+  .modal-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -734,54 +936,4 @@ canvas#starfield-3d {
   * {
     transition-duration: 0.01ms !important;
   }
-}
-.product-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.size-select {
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-pill);
-  background: var(--bg-elevated);
-  color: var(--text);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-
-.size-select:hover,
-.size-select:focus-visible {
-  border-color: var(--accent);
-}
-
-.cart-item-meta {
-  font-size: 0.72rem;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-
-.product-media img {
-  position: relative;
-  transition: opacity 0.35s ease;
-}
-
-.product-media .img-back {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-}
-
-.product-card:hover .product-media.has-back .img-back {
-  opacity: 1;
-}
-
-.product-card:hover .product-media.has-back .img-front {
-  opacity: 0;
 }

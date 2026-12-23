@@ -76,6 +76,39 @@
     </div>
   </footer>
 
+  <!-- Product Details Modal -->
+  <div id="product-modal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true" hidden>
+    <div id="modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel">
+      <button type="button" id="modal-close" class="drawer-close modal-close" data-i18n="closeBtn">Close</button>
+      <div class="modal-grid">
+        <div class="modal-media">
+          <img id="modal-image" src="" alt="" />
+          <div id="modal-view-toggle" class="modal-view-toggle" hidden>
+            <button type="button" id="modal-view-front" class="filter-btn is-active" data-i18n="viewFront">Front</button>
+            <button type="button" id="modal-view-back" class="filter-btn" data-i18n="viewBack">Back</button>
+          </div>
+        </div>
+        <div class="modal-info">
+          <p id="modal-category" class="product-category"></p>
+          <h2 id="modal-title" class="modal-title"></h2>
+          <p id="modal-price" class="modal-price"></p>
+          <p id="modal-stock" class="modal-stock"></p>
+          <p id="modal-description" class="modal-description"></p>
+
+          <div id="modal-size-wrap" class="modal-size-wrap" hidden>
+            <label for="modal-size-select" data-i18n="sizeLabel">Size</label>
+            <select id="modal-size-select" class="size-select modal-size-select"></select>
+          </div>
+
+          <button type="button" id="modal-add-btn" class="submit-btn modal-add-btn" data-i18n="addToBag">Add to Bag</button>
+          <p class="modal-cod-note" data-i18n="codNote">Cash on Delivery (COD) nationwide · Priced in MAD</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bag Drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
 
   <aside id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">

@@ -26,6 +26,11 @@ const I18N = {
     resetFilters: "Reset filters",
     addToBag: "Add to Bag",
     sizeLabel: "Size",
+    viewFront: "Front",
+    viewBack: "Back",
+    inStock: (n) => `In stock · ${n} left`,
+    soldOut: "Sold out",
+    codNote: "Cash on Delivery (COD) nationwide · Priced in MAD",
     remove: "Remove",
     clearBag: "Clear bag",
     loading: "Loading drops...",
@@ -71,6 +76,11 @@ const I18N = {
     resetFilters: "Réinitialiser",
     addToBag: "Ajouter",
     sizeLabel: "Taille",
+    viewFront: "Avant",
+    viewBack: "Arrière",
+    inStock: (n) => `En stock · ${n} restant${n > 1 ? "s" : ""}`,
+    soldOut: "Épuisé",
+    codNote: "Paiement à la livraison (COD) partout au Maroc · Prix en MAD",
     remove: "Retirer",
     clearBag: "Vider le panier",
     loading: "Chargement...",
@@ -168,6 +178,8 @@ const state = {
   sortBy: "featured",
   cart: [],
   isCartOpen: false,
+  activeProductId: null,
+  modalView: "front",
   error: "",
 };
 
@@ -235,6 +247,21 @@ const dom = {
   deliveryNote: document.getElementById("delivery-note"),
   checkoutStatus: document.getElementById("checkout-status"),
   copyrightYear: document.getElementById("copyright-year"),
+  productModal: document.getElementById("product-modal"),
+  modalBackdrop: document.getElementById("modal-backdrop"),
+  modalClose: document.getElementById("modal-close"),
+  modalImage: document.getElementById("modal-image"),
+  modalViewToggle: document.getElementById("modal-view-toggle"),
+  modalViewFront: document.getElementById("modal-view-front"),
+  modalViewBack: document.getElementById("modal-view-back"),
+  modalCategory: document.getElementById("modal-category"),
+  modalTitle: document.getElementById("modal-title"),
+  modalPrice: document.getElementById("modal-price"),
+  modalStock: document.getElementById("modal-stock"),
+  modalDescription: document.getElementById("modal-description"),
+  modalSizeWrap: document.getElementById("modal-size-wrap"),
+  modalSizeSelect: document.getElementById("modal-size-select"),
+  modalAddBtn: document.getElementById("modal-add-btn"),
 };
 
 let redrawStarfield = () => {};
@@ -247,6 +274,61 @@ const applyTheme = () => {
     dom.themeToggle.setAttribute("aria-pressed", String(isDark));
   }
   redrawStarfield();
+};
+
+const renderModal = () => {
+  if (!state.activeProductId) return;
+  const product = state.products.find((p) => p.id === state.activeProductId);
+  if (!product) return;
+
+  const dict = t();
+  const showBack = state.modalView === "back" && Boolean(product.imageBack);
+  dom.modalImage.src = showBack ? product.imageBack : product.image;
+  dom.modalImage.alt = showBack ? `${product.title} back` : product.title;
+
+  dom.modalViewToggle.hidden = !product.imageBack;
+  dom.modalViewFront.classList.toggle("is-active", !showBack);
+  dom.modalViewBack.classList.toggle("is-active", showBack);
+
+  dom.modalCategory.textContent = product.category === "tees" ? dict.catTees : dict.catWallArt;
+  dom.modalTitle.textContent = product.title;
+  dom.modalPrice.textContent = formatMad(product.priceMad);
+  dom.modalDescription.textContent = product.description[state.lang] || product.description.en;
+
+  const inStock = product.stockQty > 0;
+  dom.modalStock.textContent = inStock ? dict.inStock(product.stockQty) : dict.soldOut;
+  dom.modalStock.classList.toggle("is-out", !inStock);
+  dom.modalAddBtn.disabled = !inStock;
+
+  dom.modalSizeWrap.hidden = product.category !== "tees";
+};
+
+const openProductModal = (productId, initialSize = "L") => {
+  const product = state.products.find((p) => p.id === productId);
+  if (!product) return;
+
+  state.activeProductId = productId;
+  state.modalView = "front";
+
+  if (product.category === "tees") {
+    dom.modalSizeSelect.innerHTML = TEE_SIZES.map(
+      (s) => `<option value="${s}" ${s === initialSize ? "selected" : ""}>${s}</option>`
+    ).join("");
+  }
+
+  renderModal();
+  dom.productModal.hidden = false;
+  dom.productModal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+};
+
+const closeProductModal = () => {
+  state.activeProductId = null;
+  dom.productModal.hidden = true;
+  dom.productModal.setAttribute("aria-hidden", "true");
+  if (!state.isCartOpen) {
+    document.body.style.overflow = "";
+  }
 };
 
 const applyLanguage = () => {
@@ -268,6 +350,7 @@ const applyLanguage = () => {
   applyTheme();
   renderProducts();
   renderCart();
+  if (state.activeProductId) renderModal();
 };
 
 const getVisibleProducts = () => {
@@ -320,15 +403,15 @@ const renderProducts = () => {
   dom.productGrid.innerHTML = items
     .map(
       (p) => `
-      <article class="product-card">
-        <div class="product-media ${p.imageBack ? "has-back" : ""}">
+      <article class="product-card" data-product-id="${p.id}">
+        <div class="product-media ${p.imageBack ? "has-back" : ""}" data-action="open-product" data-product-id="${p.id}">
           <img class="img-front" src="${p.image}" alt="${p.title}" loading="lazy" />
           ${p.imageBack ? `<img class="img-back" src="${p.imageBack}" alt="${p.title} back" loading="lazy" />` : ""}
           ${p.badge ? `<span class="product-badge">${p.badge[state.lang] || p.badge.en}</span>` : ""}
         </div>
         <div class="product-body">
           <p class="product-category">${p.category === "tees" ? dict.catTees : dict.catWallArt}</p>
-          <h3 class="product-title">${p.title}</h3>
+          <h3 class="product-title" data-action="open-product" data-product-id="${p.id}">${p.title}</h3>
           <p class="product-description">${p.description[state.lang] || p.description.en}</p>
           <div class="product-footer">
             <span class="product-price">${formatMad(p.priceMad)}</span>
@@ -387,7 +470,7 @@ const setDrawerOpen = (open) => {
   dom.cartDrawer.setAttribute("aria-hidden", String(!open));
   dom.cartToggle.setAttribute("aria-expanded", String(open));
   dom.drawerBackdrop.hidden = !open;
-  document.body.style.overflow = open ? "hidden" : "";
+  document.body.style.overflow = open || state.activeProductId ? "hidden" : "";
 };
 
 const saveCart = () => saveStorage(STORAGE_KEYS.cart, JSON.stringify(state.cart));
@@ -560,19 +643,52 @@ const bindEvents = () => {
   });
 
   dom.productGrid.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-action='add-to-cart']");
-    if (!btn) return;
-    const card = btn.closest(".product-card");
-    const sizeSelect = card ? card.querySelector(".size-select") : null;
-    const selectedSize = sizeSelect ? sizeSelect.value : "";
-    addToCart(btn.dataset.productId, selectedSize);
+    const addBtn = e.target.closest("[data-action='add-to-cart']");
+    if (addBtn) {
+      const card = addBtn.closest(".product-card");
+      const sizeSelect = card ? card.querySelector(".size-select") : null;
+      const selectedSize = sizeSelect ? sizeSelect.value : "";
+      addToCart(addBtn.dataset.productId, selectedSize);
+      return;
+    }
+
+    const openTrigger = e.target.closest("[data-action='open-product']");
+    if (openTrigger) {
+      const card = openTrigger.closest(".product-card");
+      const sizeSelect = card ? card.querySelector(".size-select") : null;
+      const selectedSize = sizeSelect ? sizeSelect.value : "L";
+      openProductModal(openTrigger.dataset.productId, selectedSize);
+    }
+  });
+
+  dom.modalClose.addEventListener("click", closeProductModal);
+  dom.modalBackdrop.addEventListener("click", closeProductModal);
+  dom.modalViewFront.addEventListener("click", () => {
+    state.modalView = "front";
+    renderModal();
+  });
+  dom.modalViewBack.addEventListener("click", () => {
+    state.modalView = "back";
+    renderModal();
+  });
+  dom.modalAddBtn.addEventListener("click", () => {
+    if (!state.activeProductId) return;
+    const product = state.products.find((p) => p.id === state.activeProductId);
+    if (!product || product.stockQty <= 0) return;
+    const selectedSize = product.category === "tees" ? dom.modalSizeSelect.value : "";
+    const idToAdd = state.activeProductId;
+    closeProductModal();
+    addToCart(idToAdd, selectedSize);
   });
 
   dom.cartToggle.addEventListener("click", () => setDrawerOpen(!state.isCartOpen));
   dom.cartClose.addEventListener("click", () => setDrawerOpen(false));
   dom.drawerBackdrop.addEventListener("click", () => setDrawerOpen(false));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.isCartOpen) setDrawerOpen(false);
+    if (e.key === "Escape") {
+      if (state.activeProductId) closeProductModal();
+      else if (state.isCartOpen) setDrawerOpen(false);
+    }
   });
 
   dom.cartItems.addEventListener("click", (e) => {
