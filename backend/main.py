@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import sqlite3
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
@@ -40,6 +41,8 @@ if not DB_PATH.is_absolute():
     DB_PATH = (BASE_DIR / DB_PATH).resolve()
 
 ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "http://127.0.0.1:5500").rstrip("/")
+ADMIN_KEY = os.getenv("ADMIN_KEY", "")
+
 DEV_ORIGINS = [
     ALLOWED_ORIGIN,
     "http://127.0.0.1:5500",
@@ -232,6 +235,31 @@ def create_order(payload: OrderCreateRequest) -> dict:
         "total_mad": total_mad,
         "items": line_items,
     }
+
+
+@app.get("/api/orders")
+def list_orders(x_admin_key: str = Header(default="")) -> list[dict]:
+    if not ADMIN_KEY or not secrets.compare_digest(x_admin_key, ADMIN_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing admin key.",
+        )
+
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, customer_name, city, contact, note, items_json, total_mad, status, created_at
+            FROM orders
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+
+    results = []
+    for row in rows:
+        item = dict(row)
+        item["items"] = json.loads(item.pop("items_json"))
+        results.append(item)
+    return results
 
 
 if __name__ == "__main__":
