@@ -36,6 +36,13 @@ def load_env_file(path: Path) -> None:
 load_env_file(ENV_FILE)
 
 PORT = int(os.getenv("PORT", "8000"))
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+if USE_POSTGRES:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
+
 DB_PATH = Path(os.getenv("DB_PATH", "./nerallspot.db"))
 if not DB_PATH.is_absolute():
     DB_PATH = (BASE_DIR / DB_PATH).resolve()
@@ -55,7 +62,17 @@ DEV_ORIGINS = [
 CORS_ORIGINS = list(dict.fromkeys(origin for origin in DEV_ORIGINS if origin))
 
 
-def get_connection() -> sqlite3.Connection:
+def get_pg_connection():
+    dsn = DATABASE_URL
+    if dsn.startswith("postgres://"):
+        dsn = "postgresql://" + dsn[len("postgres://") :]
+    if "sslmode=" not in dsn:
+        sep = "&" if "?" in dsn else "?"
+        dsn = f"{dsn}{sep}sslmode=require"
+    return psycopg2.connect(dsn, cursor_factory=RealDictCursor)
+
+
+def get_sqlite_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -63,11 +80,13 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
+    if USE_POSTGRES:
+        return
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not SCHEMA_FILE.is_file():
         raise FileNotFoundError(f"Schema file not found: {SCHEMA_FILE}")
     schema_sql = SCHEMA_FILE.read_text(encoding="utf-8")
-    with get_connection() as conn:
+    with get_sqlite_connection() as conn:
         conn.executescript(schema_sql)
         conn.commit()
 
@@ -131,7 +150,7 @@ class OrderCreateRequest(BaseModel):
 
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "db": "postgres" if USE_POSTGRES else "sqlite"}
 
 
 @app.get("/api/products")
@@ -140,15 +159,16 @@ def list_products(
     sort: Literal["featured", "price-asc", "price-desc"] = Query(default="featured"),
 ) -> list[dict]:
     order_clause = {
-        "featured": "created_at DESC, rowid ASC",
+        "featured": "created_at DESC, id ASC",
         "price-asc": "price_mad ASC, title ASC",
         "price-desc": "price_mad DESC, title ASC",
     }[sort]
 
+    ph = "%s" if USE_POSTGRES else "?"
     params: list[str] = []
     where_clause = ""
     if category != "all":
-        where_clause = "WHERE category = ?"
+        where_clause = f"WHERE category = {ph}"
         params.append(category)
 
     sql = f"""
@@ -158,10 +178,18 @@ def list_products(
         ORDER BY {order_clause}
     """
 
-    with get_connection() as conn:
-        rows = conn.execute(sql, params).fetchall()
+    if USE_POSTGRES:
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return [dict(row) for row in cur.fetchall()]
+        finally:
+            conn.close()
 
-    return [dict(row) for row in rows]
+    with get_sqlite_connection() as conn:
+        rows = conn.execute(sql, params).fetchall()
+        return [dict(row) for row in rows]
 
 
 @app.post("/api/orders", status_code=status.HTTP_201_CREATED)
@@ -171,14 +199,15 @@ def create_order(payload: OrderCreateRequest) -> dict:
         requested_qty[item.product_id] = requested_qty.get(item.product_id, 0) + item.qty
 
     product_ids = list(requested_qty.keys())
-    placeholders = ", ".join("?" for _ in product_ids)
+    ph = "%s" if USE_POSTGRES else "?"
+    placeholders = ", ".join(ph for _ in product_ids)
+    select_sql = f"SELECT id, title, price_mad, stock_qty FROM products WHERE id IN ({placeholders})"
+    insert_sql = f"""
+        INSERT INTO orders (id, customer_name, city, contact, note, items_json, total_mad, status)
+        VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 'pending')
+    """
 
-    with get_connection() as conn:
-        rows = conn.execute(
-            f"SELECT id, title, price_mad, stock_qty FROM products WHERE id IN ({placeholders})",
-            product_ids,
-        ).fetchall()
-
+    def build_order(rows: list[dict]) -> tuple[str, list[dict], int]:
         products_by_id = {row["id"]: dict(row) for row in rows}
         missing = [pid for pid in product_ids if pid not in products_by_id]
         if missing:
@@ -189,7 +218,6 @@ def create_order(payload: OrderCreateRequest) -> dict:
 
         line_items: list[dict] = []
         total_mad = 0
-
         for pid, qty in requested_qty.items():
             product = products_by_id[pid]
             if product["stock_qty"] < qty:
@@ -209,24 +237,47 @@ def create_order(payload: OrderCreateRequest) -> dict:
                     "line_total_mad": line_total,
                 }
             )
-
         order_id = f"NS-{uuid.uuid4().hex[:8].upper()}"
-        conn.execute(
-            """
-            INSERT INTO orders (id, customer_name, city, contact, note, items_json, total_mad, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
-            """,
-            (
-                order_id,
-                payload.customer_name,
-                payload.city,
-                payload.contact,
-                payload.note,
-                json.dumps(line_items, ensure_ascii=False),
-                total_mad,
-            ),
-        )
-        conn.commit()
+        return order_id, line_items, total_mad
+
+    if USE_POSTGRES:
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(select_sql, product_ids)
+                order_id, line_items, total_mad = build_order(cur.fetchall())
+                cur.execute(
+                    insert_sql,
+                    (
+                        order_id,
+                        payload.customer_name,
+                        payload.city,
+                        payload.contact,
+                        payload.note,
+                        json.dumps(line_items, ensure_ascii=False),
+                        total_mad,
+                    ),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+    else:
+        with get_sqlite_connection() as conn:
+            rows = [dict(r) for r in conn.execute(select_sql, product_ids).fetchall()]
+            order_id, line_items, total_mad = build_order(rows)
+            conn.execute(
+                insert_sql,
+                (
+                    order_id,
+                    payload.customer_name,
+                    payload.city,
+                    payload.contact,
+                    payload.note,
+                    json.dumps(line_items, ensure_ascii=False),
+                    total_mad,
+                ),
+            )
+            conn.commit()
 
     return {
         "order_id": order_id,
@@ -245,18 +296,26 @@ def list_orders(x_admin_key: str = Header(default="")) -> list[dict]:
             detail="Invalid or missing admin key.",
         )
 
-    with get_connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT id, customer_name, city, contact, note, items_json, total_mad, status, created_at
-            FROM orders
-            ORDER BY created_at DESC
-            """
-        ).fetchall()
+    sql = """
+        SELECT id, customer_name, city, contact, note, items_json, total_mad, status, created_at
+        FROM orders
+        ORDER BY created_at DESC
+    """
+
+    if USE_POSTGRES:
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                rows = [dict(row) for row in cur.fetchall()]
+        finally:
+            conn.close()
+    else:
+        with get_sqlite_connection() as conn:
+            rows = [dict(row) for row in conn.execute(sql).fetchall()]
 
     results = []
-    for row in rows:
-        item = dict(row)
+    for item in rows:
         item["items"] = json.loads(item.pop("items_json"))
         results.append(item)
     return results
