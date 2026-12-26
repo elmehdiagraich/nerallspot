@@ -88,6 +88,16 @@ def init_db() -> None:
     schema_sql = SCHEMA_FILE.read_text(encoding="utf-8")
     with get_sqlite_connection() as conn:
         conn.executescript(schema_sql)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS subscribers (
+              id TEXT PRIMARY KEY,
+              email TEXT NOT NULL UNIQUE,
+              lang TEXT NOT NULL DEFAULT 'en',
+              created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+            )
+            """
+        )
         conn.commit()
 
 
@@ -97,7 +107,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="NerallSPOT API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="NerallSPOT API", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -148,6 +158,19 @@ class OrderCreateRequest(BaseModel):
         return cleaned
 
 
+class SubscribeRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=160)
+    lang: Literal["en", "fr"] = Field(default="en")
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not EMAIL_REGEX.match(cleaned):
+            raise ValueError("Enter a valid email address.")
+        return cleaned
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok", "db": "postgres" if USE_POSTGRES else "sqlite"}
@@ -189,6 +212,73 @@ def list_products(
 
     with get_sqlite_connection() as conn:
         rows = conn.execute(sql, params).fetchall()
+        return [dict(row) for row in rows]
+
+
+@app.post("/api/subscribe", status_code=status.HTTP_201_CREATED)
+def subscribe_email(payload: SubscribeRequest) -> dict:
+    sub_id = f"SUB-{uuid.uuid4().hex[:8].upper()}"
+
+    if USE_POSTGRES:
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO subscribers (id, email, lang)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (email) DO NOTHING
+                    """,
+                    (sub_id, payload.email, payload.lang),
+                )
+                created = cur.rowcount > 0
+            conn.commit()
+        finally:
+            conn.close()
+    else:
+        with get_sqlite_connection() as conn:
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO subscribers (id, email, lang)
+                VALUES (?, ?, ?)
+                """,
+                (sub_id, payload.email, payload.lang),
+            )
+            created = cur.rowcount > 0
+            conn.commit()
+
+    return {
+        "email": payload.email,
+        "already_subscribed": not created,
+        "status": "subscribed",
+    }
+
+
+@app.get("/api/subscribers")
+def list_subscribers(x_admin_key: str = Header(default="")) -> list[dict]:
+    if not ADMIN_KEY or not secrets.compare_digest(x_admin_key, ADMIN_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing admin key.",
+        )
+
+    sql = """
+        SELECT id, email, lang, created_at
+        FROM subscribers
+        ORDER BY created_at DESC
+    """
+
+    if USE_POSTGRES:
+        conn = get_pg_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+                return [dict(row) for row in cur.fetchall()]
+        finally:
+            conn.close()
+
+    with get_sqlite_connection() as conn:
+        rows = conn.execute(sql).fetchall()
         return [dict(row) for row in rows]
 
 

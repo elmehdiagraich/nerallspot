@@ -31,6 +31,15 @@ const I18N = {
     inStock: (n) => `In stock · ${n} left`,
     soldOut: "Sold out",
     codNote: "Cash on Delivery (COD) nationwide · Priced in MAD",
+    newsletterTitle: "Join the Drop List",
+    newsletterSub: "Get early access to new drops, restocks, and private offers.",
+    newsletterPlaceholder: "you@example.com",
+    newsletterBtn: "Subscribe",
+    newsletterSaving: "Saving...",
+    newsletterInvalid: "Enter a valid email address.",
+    newsletterSuccess: "You're on the list! We'll email you before the next drop.",
+    newsletterAlready: "That email is already on our drop list.",
+    followUs: "Follow NerallSPOT",
     remove: "Remove",
     clearBag: "Clear bag",
     loading: "Loading drops...",
@@ -81,6 +90,15 @@ const I18N = {
     inStock: (n) => `En stock · ${n} restant${n > 1 ? "s" : ""}`,
     soldOut: "Épuisé",
     codNote: "Paiement à la livraison (COD) partout au Maroc · Prix en MAD",
+    newsletterTitle: "Rejoindre la liste des drops",
+    newsletterSub: "Accès anticipé aux nouveaux drops, réassorts et offres privées.",
+    newsletterPlaceholder: "vous@exemple.com",
+    newsletterBtn: "S'inscrire",
+    newsletterSaving: "Envoi...",
+    newsletterInvalid: "Entrez une adresse email valide.",
+    newsletterSuccess: "Vous êtes inscrit ! Nous vous préviendrons avant le prochain drop.",
+    newsletterAlready: "Cet email est déjà inscrit sur notre liste.",
+    followUs: "Suivre NerallSPOT",
     remove: "Retirer",
     clearBag: "Vider le panier",
     loading: "Chargement...",
@@ -164,6 +182,19 @@ const api = {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data.detail || "Could not submit order request.");
+    }
+    return data;
+  },
+
+  async subscribe(email, lang) {
+    const res = await fetch(`${API_BASE_URL}/api/subscribe`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, lang }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || "Could not subscribe right now.");
     }
     return data;
   },
@@ -262,6 +293,10 @@ const dom = {
   modalSizeWrap: document.getElementById("modal-size-wrap"),
   modalSizeSelect: document.getElementById("modal-size-select"),
   modalAddBtn: document.getElementById("modal-add-btn"),
+  newsletterForm: document.getElementById("newsletter-form"),
+  newsletterEmail: document.getElementById("newsletter-email"),
+  newsletterSubmit: document.getElementById("newsletter-submit"),
+  newsletterStatus: document.getElementById("newsletter-status"),
 };
 
 let redrawStarfield = () => {};
@@ -338,6 +373,12 @@ const applyLanguage = () => {
     const key = el.dataset.i18n;
     if (typeof dict[key] === "string") {
       el.textContent = dict[key];
+    }
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    if (typeof dict[key] === "string") {
+      el.setAttribute("placeholder", dict[key]);
     }
   });
   if (dom.langToggle) {
@@ -712,6 +753,39 @@ const bindEvents = () => {
     saveCart();
     renderCart();
   });
+
+  if (dom.newsletterForm) {
+    dom.newsletterForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dict = t();
+      const email = dom.newsletterEmail.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        dom.newsletterStatus.classList.add("is-error");
+        dom.newsletterStatus.textContent = dict.newsletterInvalid;
+        return;
+      }
+
+      dom.newsletterSubmit.disabled = true;
+      dom.newsletterSubmit.textContent = dict.newsletterSaving;
+      dom.newsletterStatus.classList.remove("is-error");
+      dom.newsletterStatus.textContent = "";
+
+      try {
+        const result = await api.subscribe(email, state.lang);
+        dom.newsletterStatus.textContent = result.already_subscribed
+          ? dict.newsletterAlready
+          : dict.newsletterSuccess;
+        if (!result.already_subscribed) dom.newsletterForm.reset();
+      } catch (err) {
+        dom.newsletterStatus.classList.add("is-error");
+        dom.newsletterStatus.textContent =
+          err instanceof Error ? err.message : "Subscription failed.";
+      } finally {
+        dom.newsletterSubmit.disabled = false;
+        dom.newsletterSubmit.textContent = dict.newsletterBtn;
+      }
+    });
+  }
 
   dom.checkoutForm.addEventListener("submit", async (e) => {
     e.preventDefault();
