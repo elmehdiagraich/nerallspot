@@ -482,7 +482,7 @@ canvas#starfield-3d {
   gap: 12px;
 }
 
-/* Community: Newsletter & Social Links */
+/* Community: Newsletter & Icon-only Social Links */
 .community-section {
   position: relative;
   z-index: 10;
@@ -580,22 +580,21 @@ canvas#starfield-3d {
 .social-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--border-pill);
   background: var(--bg-elevated);
   color: var(--text);
   text-decoration: none;
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
   transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 
 .social-pill svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
