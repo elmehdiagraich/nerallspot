@@ -3,243 +3,202 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NerallSPOT — Heavyweight boxy tees and fine-art wall prints priced in MAD for Morocco." />
   <title>NerallSPOT</title>
   <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./app.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="#home">NERALLSPOT</a>
-
-    <nav class="main-nav" aria-label="Primary">
-      <a href="#home" data-i18n="navHome">HOME</a>
-      <a href="#catalog" data-i18n="navCatalog">CATALOG</a>
-      <a href="#community" data-i18n="navContact">CONTACT</a>
+  <header class="nerall-header" id="site-header">
+    <nav class="nerall-nav" aria-label="Primary">
+      <a href="#hero" data-i18n="navHome">Home</a>
+      <a href="#drops" data-i18n="navCatalog">Catalog</a>
+      <a href="#community" data-i18n="navContact">Contact</a>
     </nav>
 
-    <div class="header-actions">
-      <span class="currency-badge">MAD ▾</span>
-      <button id="lang-toggle" class="icon-pill" type="button" aria-label="Toggle language">FR</button>
-      <button id="theme-toggle" class="icon-pill" type="button" aria-label="Toggle theme">LIGHT</button>
-      <button id="cart-toggle" class="bag-btn" type="button">
-        <span data-i18n="bag">BAG</span> (<span id="cart-count">0</span>)
+    <div class="nerall-actions">
+      <span class="market-badge hide-mobile" aria-label="Currency: Moroccan Dirham">MAD ▾</span>
+      <button type="button" id="lang-toggle" class="header-pill" aria-label="Switch language">FR</button>
+      <button type="button" id="theme-toggle" class="header-pill" aria-pressed="true" aria-label="Toggle color theme">Light</button>
+      <button id="cart-toggle" type="button" aria-haspopup="dialog" aria-controls="cart-drawer" aria-expanded="false">
+        <span data-i18n="navBag">Bag</span> (<span id="cart-count">0</span>)
       </button>
     </div>
   </header>
 
-  <main>
-    <section id="home" class="hero">
-      <div class="hero-inner">
-        <p class="eyebrow" data-i18n="heroEyebrow">NERALLSPOT STORE</p>
-        <h1 class="hero-title" data-i18n="heroTitle">Heavyweight Essentials.</h1>
-        <p class="hero-sub" data-i18n="heroSub">Limited streetwear drops shipped nationwide with Cash on Delivery.</p>
-        <a href="#catalog" class="primary-btn" data-i18n="shopAll">SHOP COLLECTION</a>
-      </div>
-    </section>
+  <main id="hero" class="hero-3d">
+    <canvas id="starfield-3d" aria-hidden="true"></canvas>
+    <div class="hero-content">
+      <h1 class="hero-title">NerallSPOT</h1>
+      <a href="#drops" class="shop-all-btn" data-i18n="shopAll">Shop all</a>
+    </div>
+  </main>
 
-    <section id="catalog" class="catalog-section">
-      <div class="cat-strip-header">
-        <div>
-          <h2 class="cat-heading" data-i18n="catHeading">CATEGORIES</h2>
-          <p class="cat-subheading" data-i18n="catSubheading">EXPLORE THE COLLECTION</p>
+  <section id="drops" class="next-section" aria-labelledby="drops-heading">
+    <div class="section-inner">
+      <div class="section-heading-row">
+        <h2 id="drops-heading" class="section-title" data-i18n="dropsHeading">Heavyweight Tees &amp; Wall Art</h2>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group" role="group" aria-label="Filter pieces by category">
+          <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+          <button type="button" class="filter-btn" data-filter="tees" aria-pressed="false" data-i18n="filterTees">Heavyweight Tees</button>
+          <button type="button" class="filter-btn" data-filter="wall-art" aria-pressed="false" data-i18n="filterWallArt">Wall Art</button>
         </div>
-        <div class="cat-arrows">
-          <button id="cat-prev" class="cat-arrow-btn" type="button" aria-label="Scroll categories left">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <button id="cat-next" class="cat-arrow-btn" type="button" aria-label="Scroll categories right">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-      </div>
 
-      <div id="cat-strip" class="cat-strip" role="tablist" aria-label="Product categories">
-        <button class="cat-card active" type="button" data-category="all" role="tab" aria-selected="true">
-          <div class="cat-thumb">
-            <img src="./cat-new.png" alt="New Drop" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">NS</span>
-          </div>
-          <span class="cat-index">01</span>
-          <span class="cat-label" data-i18n="catNew">NEW DROP</span>
-        </button>
-
-        <button class="cat-card" type="button" data-category="tees" role="tab" aria-selected="false">
-          <div class="cat-thumb">
-            <img src="./cat-tees.png" alt="Tees" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">TS</span>
-          </div>
-          <span class="cat-index">02</span>
-          <span class="cat-label" data-i18n="catTees">TEES</span>
-        </button>
-
-        <button class="cat-card" type="button" data-category="long-sleeves" role="tab" aria-selected="false">
-          <div class="cat-thumb">
-            <img src="./cat-longsleeves.png" alt="Long Sleeves" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">LS</span>
-          </div>
-          <span class="cat-index">03</span>
-          <span class="cat-label" data-i18n="catLongSleeves">LONG SLEEVES</span>
-        </button>
-
-        <button class="cat-card" type="button" data-category="hoodies" role="tab" aria-selected="false">
-          <div class="cat-thumb">
-            <img src="./cat-hoodies.png" alt="Hoodies" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">HD</span>
-          </div>
-          <span class="cat-index">04</span>
-          <span class="cat-label" data-i18n="catHoodies">HOODIES</span>
-        </button>
-
-        <button class="cat-card" type="button" data-category="sweatpants" role="tab" aria-selected="false">
-          <div class="cat-thumb">
-            <img src="./cat-sweatpants.png" alt="Sweatpants" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">SP</span>
-          </div>
-          <span class="cat-index">05</span>
-          <span class="cat-label" data-i18n="catSweatpants">SWEATPANTS</span>
-        </button>
-
-        <button class="cat-card" type="button" data-category="caps" role="tab" aria-selected="false">
-          <div class="cat-thumb">
-            <img src="./cat-caps.png" alt="Caps" loading="lazy" onerror="this.style.display='none'" />
-            <span class="cat-fallback">CP</span>
-          </div>
-          <span class="cat-index">06</span>
-          <span class="cat-label" data-i18n="catCaps">CAPS</span>
-        </button>
-      </div>
-
-      <div class="cat-progress-track" aria-hidden="true">
-        <div id="cat-progress-bar" class="cat-progress-bar"></div>
-      </div>
-
-      <div class="catalog-toolbar">
-        <h3 id="catalog-active-label" class="catalog-active-label" data-i18n="catNew">NEW DROP</h3>
-        <div class="sort-wrap">
+        <div class="sort-group">
           <label for="sort-select" data-i18n="sortLabel">Sort</label>
-          <select id="sort-select">
+          <select id="sort-select" name="sort">
             <option value="featured" data-i18n="sortFeatured">Featured</option>
-            <option value="newest" data-i18n="sortNewest">Newest</option>
-            <option value="price_asc" data-i18n="sortLowHigh">Price: Low to High</option>
-            <option value="price_desc" data-i18n="sortHighLow">Price: High to Low</option>
+            <option value="price-asc" data-i18n="sortPriceAsc">Price: Low to High (MAD)</option>
+            <option value="price-desc" data-i18n="sortPriceDesc">Price: High to Low (MAD)</option>
           </select>
         </div>
       </div>
 
-      <div id="product-grid" class="product-grid" aria-live="polite"></div>
+      <p id="status-message" class="status-line" role="status" aria-live="polite"></p>
+      <p id="error-message" class="status-line is-error" role="alert" aria-live="assertive" hidden></p>
+      <div id="product-grid" class="product-grid" aria-label="Product catalog"></div>
 
       <div id="empty-state" class="empty-state" hidden>
-        <p data-i18n="emptyText">No pieces match the selected category right now.</p>
-        <button id="reset-filters" class="ghost-btn" type="button" data-i18n="resetFilters">Show all</button>
+        <p data-i18n="emptyState">No pieces match the selected filter right now.</p>
+        <button type="button" id="reset-filters" class="filter-btn" data-i18n="resetFilters">Reset filters</button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section id="community" class="community-section">
-      <div class="community-inner">
-        <div class="newsletter-block">
-          <h2 class="community-title" data-i18n="newsTitle">Join the Drop List</h2>
-          <p class="community-sub" data-i18n="newsSub">Get early access to new drops, restocks, and private offers.</p>
-          <form id="newsletter-form" class="newsletter-form">
-            <input
-              id="newsletter-email"
-              type="email"
-              required
-              placeholder="you@example.com"
-              aria-label="Email address"
-            />
-            <button type="submit" class="primary-btn" data-i18n="subscribeBtn">SUBSCRIBE</button>
-          </form>
-          <p id="newsletter-msg" class="newsletter-msg" aria-live="polite"></p>
-        </div>
+  <!-- Community: Newsletter + Icon-only Social Links -->
+  <section id="community" class="community-section" aria-labelledby="community-heading">
+    <div class="community-inner">
+      <div class="newsletter-box">
+        <h2 id="community-heading" class="community-title" data-i18n="newsletterTitle">Join the Drop List</h2>
+        <p class="community-sub" data-i18n="newsletterSub">Get early access to new drops, restocks, and private offers.</p>
 
-        <div class="social-block" aria-label="Social media">
-          <div class="social-icons">
-            <a class="social-icon-btn" href="https://instagram.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
-            </a>
-            <a class="social-icon-btn" href="https://tiktok.com/@YOUR_HANDLE" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-            </a>
-            <a class="social-icon-btn" href="https://facebook.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-            </a>
-            <a class="social-icon-btn" href="https://x.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" aria-label="X">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M18.244 2H21.5l-7.11 8.126L22.75 22h-6.54l-5.12-6.695L5.23 22H1.97l7.6-8.69L1.5 2h6.7l4.63 6.12L18.244 2zm-1.14 18h1.8L7.23 3.89H5.3L17.104 20z"/></svg>
-            </a>
-          </div>
+        <form id="newsletter-form" class="newsletter-form" novalidate>
+          <input
+            type="email"
+            id="newsletter-email"
+            name="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            data-i18n-placeholder="newsletterPlaceholder"
+            aria-label="Email address"
+            required
+          />
+          <button type="submit" id="newsletter-submit" class="submit-btn newsletter-btn" data-i18n="newsletterBtn">Subscribe</button>
+        </form>
+        <p id="newsletter-status" class="newsletter-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="social-box">
+        <p class="social-label" data-i18n="followUs">Follow NerallSPOT</p>
+        <div class="social-links">
+          <a href="https://instagram.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+          </a>
+          <a href="https://tiktok.com/@YOUR_HANDLE" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="TikTok">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.2a3.3 3.3 0 1 1-2.5-3.2V7.9a6.4 6.4 0 1 0 5.6 6.3V8.8a6.8 6.8 0 0 0 3.9 1.2V7a4.1 4.1 0 0 1-3.9-3H14z" fill="currentColor"/></svg>
+          </a>
+          <a href="https://facebook.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.6V3.9A22 22 0 0 0 14.3 3.7c-2.4 0-4 1.5-4 4.1V10H7.6v3h2.7v8h3.2z" fill="currentColor"/></svg>
+          </a>
+          <a href="https://x.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="X">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 4H20l-4.9 5.6L21 20h-4.6l-3.6-4.8L8.6 20H6.3l5.3-6L6 4h4.7l3.2 4.3L17.8 4zm-.8 14.6h1.3L9.9 5.3H8.5l8.5 13.3z" fill="currentColor"/></svg>
+          </a>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
-  <footer class="site-footer">
-    <p data-i18n="footerNote">NerallSPOT Cash on Delivery (COD) nationwide · Priced in MAD © 2026 NerallSPOT</p>
+  <footer id="contact" class="nerall-footer">
+    <div class="footer-inner">
+      <span>NerallSPOT</span>
+      <span data-i18n="footerShipping">Cash on Delivery (COD) nationwide · Priced in MAD</span>
+      <span>&copy; <span id="copyright-year">2026</span> NerallSPOT</span>
+    </div>
   </footer>
 
   <!-- Product Details Modal -->
-  <div id="product-modal" class="modal" hidden aria-modal="true" role="dialog">
-    <div class="modal-backdrop" data-close-modal="true"></div>
+  <div id="product-modal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true" hidden>
+    <div id="modal-backdrop" class="modal-backdrop"></div>
     <div class="modal-panel">
-      <button id="modal-close" class="modal-close" type="button" aria-label="Close">×</button>
+      <button type="button" id="modal-close" class="drawer-close modal-close" data-i18n="closeBtn">Close</button>
       <div class="modal-grid">
         <div class="modal-media">
-          <div class="modal-image-box">
-            <img id="modal-image" src="" alt="" />
-          </div>
+          <img id="modal-image" src="" alt="" />
           <div id="modal-view-toggle" class="modal-view-toggle" hidden>
-            <button id="view-front" class="view-pill active" type="button" data-i18n="front">FRONT</button>
-            <button id="view-back" class="view-pill" type="button" data-i18n="back">BACK</button>
+            <button type="button" id="modal-view-front" class="filter-btn is-active" data-i18n="viewFront">Front</button>
+            <button type="button" id="modal-view-back" class="filter-btn" data-i18n="viewBack">Back</button>
           </div>
         </div>
         <div class="modal-info">
-          <span id="modal-category" class="modal-category"></span>
+          <p id="modal-category" class="product-category"></p>
           <h2 id="modal-title" class="modal-title"></h2>
           <p id="modal-price" class="modal-price"></p>
           <p id="modal-stock" class="modal-stock"></p>
-          <p id="modal-desc" class="modal-desc"></p>
+          <p id="modal-description" class="modal-description"></p>
 
-          <div id="modal-size-wrap" class="modal-size-wrap">
-            <label for="modal-size" data-i18n="sizeLabel">SIZE</label>
-            <select id="modal-size">
-              <option value="S">S</option>
-              <option value="M" selected>M</option>
-              <option value="L">L</option>
-              <option value="XL">XL</option>
-            </select>
+          <div id="modal-size-wrap" class="modal-size-wrap" hidden>
+            <label for="modal-size-select" data-i18n="sizeLabel">Size</label>
+            <select id="modal-size-select" class="size-select modal-size-select"></select>
           </div>
 
-          <button id="modal-add-btn" class="primary-btn full-width" type="button" data-i18n="addToBag">ADD TO BAG</button>
+          <button type="button" id="modal-add-btn" class="submit-btn modal-add-btn" data-i18n="addToBag">Add to Bag</button>
+          <p class="modal-cod-note" data-i18n="codNote">Cash on Delivery (COD) nationwide · Priced in MAD</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Cart Drawer -->
-  <aside id="cart-drawer" class="drawer" hidden aria-modal="true" role="dialog">
-    <div class="drawer-backdrop" data-close-cart="true"></div>
-    <div class="drawer-panel">
-      <div class="drawer-head">
-        <h2 data-i18n="yourBag">Your Bag</h2>
-        <button id="cart-close" class="ghost-btn" type="button" data-i18n="close">Close</button>
+  <!-- Bag Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
+    <div class="drawer-header">
+      <h2 id="drawer-title" data-i18n="bagTitle">Your Bag</h2>
+      <button type="button" id="cart-close" class="drawer-close" data-i18n="closeBtn">Close</button>
+    </div>
+
+    <div class="drawer-body">
+      <ul id="cart-items" class="cart-list" aria-label="Items in your bag"></ul>
+      <p id="cart-empty" class="cart-empty" data-i18n="bagEmpty">Your bag is empty. Add a piece from Drops to request an order.</p>
+
+      <div class="subtotal-row">
+        <span data-i18n="subtotal">Subtotal</span>
+        <strong id="cart-subtotal">0 MAD</strong>
       </div>
 
-      <div id="cart-items" class="cart-items"></div>
-      <div id="cart-total-row" class="cart-total-row" hidden>
-        <span data-i18n="total">Total</span>
+      <div class="drawer-clear-row">
+        <button type="button" id="cart-clear" class="remove-btn" data-i18n="clearBag">Clear bag</button>
       </div>
 
-      <form id="checkout-form" class="checkout-form" hidden>
-        <h3 data-i18n="codTitle">Cash on Delivery Request</h3>
-        <input id="cust-name" type="text" required placeholder="Full name" data-i18n-placeholder="phName" />
-        <input id="cust-phone" type="tel" required placeholder="Phone number" data-i18n-placeholder="phPhone" />
-        <input id="cust-city" type="text" required placeholder="City" data-i18n-placeholder="phCity" />
-        <input id="cust-address" type="text" required placeholder="Delivery address" data-i18n-placeholder="phAddress" />
-        <textarea id="cust-notes" rows="2" placeholder="Notes (optional)" data-i18n-placeholder="phNotes"></textarea>
-        <button type="submit" class="primary-btn full-width" data-i18n="placeOrder">PLACE COD ORDER</button>
-        <p id="order-msg" class="order-msg" aria-live="polite"></p>
+      <form id="checkout-form" class="checkout-form" novalidate>
+        <h3 data-i18n="orderHeading">Order Request</h3>
+        <div class="field">
+          <label for="customer-name" data-i18n="labelName">Full name</label>
+          <input id="customer-name" name="fullName" type="text" autocomplete="name" required />
+          <span id="customer-name-error" class="field-error" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="customer-city" data-i18n="labelCity">City</label>
+          <input id="customer-city" name="city" type="text" required />
+          <span id="customer-city-error" class="field-error" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="customer-contact" data-i18n="labelContact">Phone (+212 / 06 / 07) or Email</label>
+          <input id="customer-contact" name="contact" type="text" required />
+          <span id="customer-contact-error" class="field-error" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="delivery-note" data-i18n="labelNote">Delivery note (optional)</label>
+          <textarea id="delivery-note" name="deliveryNote" rows="2"></textarea>
+          <span id="delivery-note-error" class="field-error" role="alert"></span>
+        </div>
+        <p id="checkout-status" class="checkout-status" role="status" aria-live="polite"></p>
+        <button type="submit" id="checkout-submit" class="submit-btn" data-i18n="submitOrder">Submit Order Request</button>
       </form>
     </div>
   </aside>
-
-  <script src="./app.js"></script>
 </body>
 </html>
